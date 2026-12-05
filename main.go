@@ -48,7 +48,7 @@ func showFileManager() {
 			}
 		}
 	})
-sudoCheck.SetChecked(false)
+	sudoCheck.SetChecked(false)
 	topBar := container.NewVBox(
 		container.NewHBox(upBtn, refreshBtn, newFolderBtn, newFileBtn, uploadBtn, sudoCheck, newThemeToggle(), disconnectBtn),
 		pathEntry,
@@ -63,11 +63,7 @@ sudoCheck.SetChecked(false)
 			clickable := obj.(*ClickableLabel)
 			item := currentItems[id]
 			clickable.SetIcon(item.IsDir)
-			sizeStr := ""
-			if !item.IsDir {
-				sizeStr = fmt.Sprintf("%d", item.Size)
-			}
-			text := fmt.Sprintf("  %-40s  %15s  %s", item.Name, sizeStr, item.ModTime)
+			text := fmt.Sprintf("  %s  (размер: %d)  %s", item.Name, item.Size, item.ModTime)
 			clickable.Label.SetText(text)
 			clickable.SetSelected(selectedIds[id])
 
@@ -124,92 +120,11 @@ sudoCheck.SetChecked(false)
 
 	deleteSelectedBtn := widget.NewButton("🗑 Удалить выбранные", deleteSelectedItems)
 
-	nameHeader := widget.NewButton("имя", nil)
-	nameHeader.Importance = widget.LowImportance
-	nameHeader.Alignment = widget.ButtonAlignLeading
-	sizeHeader := widget.NewButton("размер", nil)
-	sizeHeader.Importance = widget.LowImportance
-	sizeHeader.Alignment = widget.ButtonAlignTrailing
-	dateHeader := widget.NewButton("дата изменения", nil)
-	dateHeader.Importance = widget.LowImportance
-	dateHeader.Alignment = widget.ButtonAlignLeading
-
-	if sortField == "" {
-		sortField = "name"
-		sortAsc = true
-	}
-
-	const (
-		baseName = "имя"
-		baseSize = "размер"
-		baseDate = "дата изменения"
-	)
-	updateHeaders := func() {
-		arrow := func(field string) string {
-			if sortField != field {
-				return ""
-			}
-			if sortAsc {
-				return " ↑"
-			}
-			return " ↓"
-		}
-		nameHeader.SetText(baseName + arrow("name"))
-		sizeHeader.SetText(baseSize + arrow("size"))
-		dateHeader.SetText(baseDate + arrow("date"))
-	}
-
-	nameHeader.OnTapped = func() {
-		if sortField == "name" {
-			sortAsc = !sortAsc
-		} else {
-			sortField = "name"
-			sortAsc = true
-		}
-		loadDir(currentDir)
-		updateHeaders()
-	}
-	sizeHeader.OnTapped = func() {
-		if sortField == "size" {
-			sortAsc = !sortAsc
-		} else {
-			sortField = "size"
-			sortAsc = true
-		}
-		loadDir(currentDir)
-		updateHeaders()
-	}
-	dateHeader.OnTapped = func() {
-		if sortField == "date" {
-			sortAsc = !sortAsc
-		} else {
-			sortField = "date"
-			sortAsc = true
-		}
-		loadDir(currentDir)
-		updateHeaders()
-	}
-	// показываем стрелку на текущем поле
-	updateHeaders()
-
-	headerRow := container.NewHBox(
-		nameHeader,
-		sizeHeader,
-		dateHeader,
-	)
-
-	// список файлов с заголовками колонок над ним
-	fileArea := container.NewBorder(
-		headerRow,
-		nil, nil, nil,
-		fileList,
-	)
-
 	mainContent := container.NewBorder(
 		topBar,
 		container.NewHBox(downloadBtn, deleteSelectedBtn),
 		nil, nil,
-		fileArea,
+		fileList,
 	)
 
 	mainWindow.SetContent(container.NewBorder(
@@ -313,7 +228,6 @@ func loadDir(path string) {
 		dialog.ShowError(fmt.Errorf("чтение директории: %v", err), mainWindow)
 		return
 	}
-	sortItems(items)
 	currentItems = items
 	currentDir = path
 	if pathEntry != nil {

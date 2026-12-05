@@ -33,8 +33,6 @@ var (
 	savedProfiles []profiles.Profile
 	profilesList  *widget.List
 	ctrlHeld      bool
-	sortField     string // "name", "size", "date"
-	sortAsc       bool
 )
 
 // ---------- Основная программа ----------
