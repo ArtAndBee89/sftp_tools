@@ -8,11 +8,94 @@ import (
 	"strings"
 
 	"sftp-gui/internal/client"
+	"sftp-gui/internal/updater"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
 )
+
+// ---------- Обновление приложения ----------
+func checkForUpdates() {
+	dialog.ShowInformation("Обновление", "Проверка наличия обновлений...", mainWindow)
+	go func() {
+		info, err := updater.CheckLatest()
+		if err != nil {
+			fyne.Do(func() {
+				dialog.ShowError(fmt.Errorf("ошибка проверки обновления: %v", err), mainWindow)
+			})
+			return
+		}
+		latest := strings.TrimPrefix(info.TagName, "v")
+		current := strings.TrimPrefix(appVersion, "v")
+		if latest == current || !updater.NewerThan(current, latest) {
+			fyne.Do(func() {
+				dialog.ShowInformation("Обновление", "Установлена последняя версия ("+appVersion+")", mainWindow)
+			})
+			return
+		}
+		dialog.ShowConfirm("Доступно обновление",
+			fmt.Sprintf("Текущая версия: %s\nДоступна: %s\n\nСкачать и установить?", appVersion, info.TagName),
+			func(ok bool) {
+				if !ok {
+					return
+				}
+				performUpdate(info)
+			}, mainWindow)
+	}()
+}
+
+func performUpdate(info *updater.ReleaseInfo) {
+	assetURL, err := info.FindAsset()
+	if err != nil {
+		dialog.ShowError(err, mainWindow)
+		return
+	}
+	// скачиваем в директорию запуска с суффиксом .new
+	exePath, err := os.Executable()
+	if err != nil {
+		dialog.ShowError(fmt.Errorf("не удалось определить путь к приложению: %v", err), mainWindow)
+		return
+	}
+	newPath := exePath + ".new"
+	statusWin := appInstance.NewWindow("Обновление")
+	statusLabel := widget.NewLabel("Скачивание обновления...")
+	statusWin.SetContent(statusLabel)
+	statusWin.Resize(fyne.NewSize(320, 80))
+	statusWin.Show()
+
+	go func() {
+		if err := updater.Download(assetURL, newPath); err != nil {
+			fyne.Do(func() {
+				statusWin.Close()
+				dialog.ShowError(err, mainWindow)
+			})
+			return
+		}
+		// на Windows нельзя заменить работающий exe — удаляем старый и переименовываем
+		backupPath := exePath + ".old"
+		_ = os.Remove(backupPath)
+		if err := os.Rename(exePath, backupPath); err != nil {
+			fyne.Do(func() {
+				statusWin.Close()
+				dialog.ShowError(fmt.Errorf("не удалось заменить файл: %v", err), mainWindow)
+			})
+			return
+		}
+		if err := os.Rename(newPath, exePath); err != nil {
+			os.Rename(backupPath, exePath) // откат
+			fyne.Do(func() {
+				statusWin.Close()
+				dialog.ShowError(fmt.Errorf("не удалось установить обновление: %v", err), mainWindow)
+			})
+			return
+		}
+		fyne.Do(func() {
+			statusWin.Close()
+			dialog.ShowInformation("Обновление", "Обновление установлено. Перезапустите приложение.", mainWindow)
+		})
+	}()
+}
 
 // ---------- Сортировка ----------
 func sortItems(items []client.Item) {

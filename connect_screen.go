@@ -35,6 +35,7 @@ var (
 	ctrlHeld      bool
 	sortField     string // "name", "size", "date"
 	sortAsc       bool
+	appVersion = "dev"
 )
 
 // ---------- Основная программа ----------

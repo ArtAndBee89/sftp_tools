@@ -49,8 +49,9 @@ func showFileManager() {
 		}
 	})
 sudoCheck.SetChecked(false)
+	updateBtn := widget.NewButton("🔄 Обновить", checkForUpdates)
 	topBar := container.NewVBox(
-		container.NewHBox(upBtn, refreshBtn, newFolderBtn, newFileBtn, uploadBtn, sudoCheck, newThemeToggle(), disconnectBtn),
+		container.NewHBox(upBtn, refreshBtn, newFolderBtn, newFileBtn, uploadBtn, sudoCheck, updateBtn, newThemeToggle(), disconnectBtn),
 		pathEntry,
 	)
 
