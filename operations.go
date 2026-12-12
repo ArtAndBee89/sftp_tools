@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 
 	"sftp-gui/internal/client"
 
@@ -11,6 +13,54 @@ import (
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
 )
+
+// ---------- Сортировка ----------
+func sortItems(items []client.Item) {
+	sort.SliceStable(items, func(i, j int) bool {
+		// папки всегда первыми
+		if items[i].IsDir != items[j].IsDir {
+			return items[i].IsDir
+		}
+		cmp := 0
+		switch sortField {
+		case "size":
+			cmp = cmpInt64(items[i].Size, items[j].Size)
+		case "date":
+			cmp = cmpString(items[i].ModTime, items[j].ModTime)
+		default:
+			cmp = cmpString(strings.ToLower(items[i].Name), strings.ToLower(items[j].Name))
+		}
+		if cmp == 0 {
+			cmp = cmpString(strings.ToLower(items[i].Name), strings.ToLower(items[j].Name))
+		}
+		if !sortAsc {
+			cmp = -cmp
+		}
+		return cmp < 0
+	})
+}
+
+func cmpString(a, b string) int {
+	switch {
+	case a < b:
+		return -1
+	case a > b:
+		return 1
+	default:
+		return 0
+	}
+}
+
+func cmpInt64(a, b int64) int {
+	switch {
+	case a < b:
+		return -1
+	case a > b:
+		return 1
+	default:
+		return 0
+	}
+}
 
 // ---------- Удаление выбранных элементов ----------
 func deleteSelectedItems() {
